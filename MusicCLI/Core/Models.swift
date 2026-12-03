@@ -74,7 +74,7 @@ struct LibraryFolder: Identifiable, Codable, Hashable {
 }
 
 struct Album: Identifiable, Hashable {
-    var id: String { "\(artist)|\(album)" }
+    var id: String { "\(artist)|\(title)" }
     var title: String
     var artist: String
     var tracks: [Track]
