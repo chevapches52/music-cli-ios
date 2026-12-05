@@ -41,7 +41,8 @@ final class PlayerEngine: ObservableObject {
 
     weak var radio: RadioPlayer?
 
-    private let engine = AVAudioEngine()
+    private lazy var engine = AVAudioEngine()
+    private var engineAttached = false
     private let playerNode = AVAudioPlayerNode()
     private let analyzer = SpectrumAnalyzer()
 
@@ -59,8 +60,6 @@ final class PlayerEngine: ObservableObject {
     private var shouldResumeAfterInterruption = false
 
     init() {
-        engine.attach(playerNode)
-        engine.prepare()
         setupRemoteCommands()
         setupObservers()
     }
@@ -204,11 +203,16 @@ final class PlayerEngine: ObservableObject {
             startTimer()
         } catch {
             isPlaying = false
-            errorMessage = "Не удалось открыть «\(track.title)»: \(error.localizedDescription)"
+            errorMessage = "ÐÐµ ÑƒÐ´Ð°Ð»Ð¾ÑÑŒ Ð¾Ñ‚ÐºÑ€Ñ‹Ñ‚ÑŒ Â«\(track.title)Â»: \(error.localizedDescription)"
         }
     }
 
     private func prepareEngine(for file: AVAudioFile) throws {
+        AudioSessionManager.activate()
+        if !engineAttached {
+            engine.attach(playerNode)
+            engineAttached = true
+        }
         if tapInstalled {
             engine.mainMixerNode.removeTap(onBus: 0)
             tapInstalled = false
@@ -219,7 +223,6 @@ final class PlayerEngine: ObservableObject {
         engine.disconnectNodeOutput(playerNode)
         engine.connect(playerNode, to: engine.mainMixerNode, format: file.processingFormat)
         engine.prepare()
-        AudioSessionManager.activate()
         try engine.start()
         installTapIfNeeded()
     }
